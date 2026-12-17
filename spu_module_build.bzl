@@ -3,6 +3,7 @@ load("//build/kernel/kleaf:kernel.bzl", "kernel_module",
                                         "ddk_module",
                                         "ddk_submodule")
 load("//build/bazel_common_rules/dist:dist.bzl", "copy_to_dist_dir")
+load("//build:somc.bzl", "KERNEL", "SOMC_VARIANTS")
 
 def _register_module_to_map(module_map, name, path, config_option, srcs, config_srcs, deps):
     processed_config_srcs = {}
@@ -57,11 +58,11 @@ def spu_driver_module_entry(hdrs = []):
 
 def define_target_variant_modules(target, variant, registry, modules, config_options = []):
     kernel_build = "{}_{}".format(target, variant)
-    kernel_build_label = "//msm-kernel:{}".format(kernel_build)
+    kernel_build_label = "{}:{}".format(KERNEL, kernel_build)
     modules = [registry.get(module_name) for module_name in modules]
     options = _get_kernel_build_options(modules, config_options)
     formatter = lambda strs : [s.replace("%b", kernel_build).replace("%t", target) for s in strs]
-    headers = ["//msm-kernel:all_headers"] + registry.hdrs
+    headers = [KERNEL + ":all_headers"] + registry.hdrs
     all_module_rules = []
 
     for module in modules:
@@ -98,3 +99,8 @@ def define_target_variant_modules(target, variant, registry, modules, config_opt
 def define_consolidate_gki_modules(target, registry, modules, config_options = []):
     define_target_variant_modules(target, "consolidate", registry, modules, config_options)
     define_target_variant_modules(target, "gki", registry, modules, config_options)
+
+    # The Sony platforms of the target (//build:somc.bzl).
+    for (t, v) in SOMC_VARIANTS:
+        if t == target:
+            define_target_variant_modules(t, v, registry, modules, config_options)
